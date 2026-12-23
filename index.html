@@ -689,9 +689,9 @@ function buildDebts(aj) {
     { key: "conc1", cat: "Concierto", name: "Junior H", cuota: 76000, saldo: 152000, freq: "Mensual · día 1", n: 3, pre: 1,
       sched: monthlyDates(2026, 11, 1, 2).map(d => [d, 76000]), kind: "cuota", liq: null, info: "1 de 3 pagado al 7 oct" },
     { key: "conc2", cat: "Concierto", name: "Pedro Fernández (tu mamá)", cuota: 85000, saldo: 425000, freq: "Mensual · día 1", n: 6, pre: 1,
-      sched: monthlyDates(2026, 11, 1, 5).map(d => [d, 85000]), kind: "cuota", liq: null, info: "1 de 6 pagado al 7 oct" },
+      sched: monthlyDates(2026, 11, 1, 5).map(d => [d, 85000]), kind: "cuota", liq: D(2026, 12, 23), closed: D(2026, 12, 23), info: "Ya no debes nada (dato tuyo, 23 dic)" },
     { key: "conc3", cat: "Concierto", name: "Nsqk", cuota: 60350, saldo: 181050, freq: "Mensual · día 1", n: 3, pre: 0,
-      sched: monthlyDates(2026, 11, 1, 3).map(d => [d, 60350]), kind: "cuota", liq: null, info: "Empieza en noviembre · 3 pagos" },
+      sched: monthlyDates(2026, 11, 1, 3).map(d => [d, 60350]), kind: "cuota", liq: D(2026, 12, 23), closed: D(2026, 12, 23), info: "Ya no debes nada (dato tuyo, 23 dic)" },
     { key: "conc4", cat: "Concierto", name: "Evento GTA VI", cuota: 74800, saldo: 74800, freq: "Pago único · débito", n: 1, pre: 0,
       sched: [[D(2026, 11, 3), 74800]], kind: "cuota", liq: null, info: "Lo que falta del boleto: un pago el 3 nov" },
   ];
@@ -806,9 +806,9 @@ const PNOTE = {
   1: "<strong>Modo contención.</strong> Solo mínimos y cuotas obligatorias para seguir al corriente en Buró. Nada de salidas pagadas ni compras con tarjeta hasta el 28.",
   2: "<strong>Noviembre viene cargado.</strong> 3 nov: paga Digitt a mano desde tu débito Banamex ($1,689.15). 4 nov: pásale $972.50 a tu cuenta Nu para el préstamo, y paga Stori TC sin intereses. 13 nov: Bradescard solo el mínimo ($1,535). GTA VI: preventa con Banamex entre el 9 y el 18 nov, nunca con otra tarjeta. Anota lo que gastas.",
   3: "<strong>El aguinaldo llega el 20 dic.</strong> Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). El 24 dic liquida Klar: cobra 74.4% y en su app pide el monto exacto (unos $2,926). Lo que te sobre es tu colchón: tu nómina de diciembre podría llegar hasta principios de enero.",
-  4: "<strong>Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). El pago de Banamex del 28 ene trae tu compra de Sam's ($3,336): págalo completo.",
+  4: "<strong>Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae tu compra de Sam's ($3,336): págalo completo.",
   5: "<strong>Liquida Creditea (el 23 dic debías $4,884.83), Stori Préstamo y lo que queda de Nu TC.</strong> Pide en cada app el monto exacto para liquidar; suele ser menor que lo que falta en cuotas.",
-  6: "<strong>Liquida Nu Préstamo.</strong> Con esto ya no debes nada caro: solo quedan Banamex al 15%, los meses sin intereses de Stori y tus conciertos.",
+  6: "<strong>Liquida Nu Préstamo.</strong> Con esto ya no debes nada caro: solo quedan Banamex al 15% y los meses sin intereses de Stori.",
 };
 const TABS = ["hoy", "pagos", "deudas", "avance", "mas"];
 const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>';
