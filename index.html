@@ -544,7 +544,7 @@ const fmtDY = n => `${dD(n)} ${MES[dM(n) - 1]} ${String(dY(n)).slice(2)}`;
 const toInt = dt => D(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
 const daysBetween = (a, b) => Math.round((new Date(dY(b), dM(b) - 1, dD(b)) - new Date(dY(a), dM(a) - 1, dD(a))) / 864e5);
 
-const AGUINALDO = D(2026, 12, 20);   // el aguinaldo llega el 20 dic (fecha límite de ley); la nómina sigue el 28 nov
+const AGUINALDO = D(2026, 12, 22);   // nómina de diciembre el 18 dic y aguinaldo el 22 dic (dato tuyo, 23 dic)
 /* La nómina de diciembre llegó junto con el aguinaldo; la siguiente es a finales de enero (dato tuyo, 23 dic). */
 const SIN_NOMINA = D(2026, 12, 28);
 const AGUINALDO_AMT = 2097000;   // aguinaldo: ~$20,970 (dato tuyo, 23 dic)
@@ -812,7 +812,7 @@ const KIND = { minimo: "Mínimo", cuota: "Cuota", liquidar: "Liquidar", ultimo: 
 const PNOTE = {
   1: "<strong>Modo contención.</strong> Solo mínimos y cuotas obligatorias para seguir al corriente en Buró. Nada de salidas pagadas ni compras con tarjeta hasta el 28.",
   2: "<strong>Noviembre viene cargado.</strong> 3 nov: paga Digitt a mano desde tu débito Banamex ($1,689.15). 4 nov: pásale $972.50 a tu cuenta Nu para el préstamo, y paga Stori TC sin intereses. 13 nov: Bradescard solo el mínimo ($1,535). GTA VI: preventa con Banamex entre el 9 y el 18 nov, nunca con otra tarjeta. Anota lo que gastas.",
-  3: "<strong>En diciembre te pagaron el mes y el aguinaldo juntos, y la siguiente nómina es hasta el 28 ene.</strong> Lo que te sobre de aquí tiene que durarte todo enero. Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). El 24 dic liquida Klar: cobra 74.4% y en su app pide el monto exacto (unos $2,926). Guárdalo: es tu colchón hasta el 28 ene.",
+  3: "<strong>Te pagaron el mes el 18 dic y el aguinaldo el 22 dic; la siguiente nómina es hasta finales de enero.</strong> Lo que te sobre de aquí tiene que durarte todo enero. Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). El 24 dic liquida Klar: cobra 74.4% y en su app pide el monto exacto (unos $2,926). Guárdalo: es tu colchón hasta el 28 ene.",
   4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae Sam's ($3,336) y Boletomóvil ($978, del 8 dic, después del corte): págalo completo. La parte que te dé tu familia es extra para tu colchón.",
   5: "<strong>Liquida Creditea (el 23 dic debías $4,884.83), Stori Préstamo y lo que queda de Nu TC.</strong> Pide en cada app el monto exacto para liquidar; suele ser menor que lo que falta en cuotas.",
   6: "<strong>Liquida Nu Préstamo.</strong> Con esto ya no debes nada caro: solo quedan Banamex al 15% y los meses sin intereses de Stori.",
@@ -1142,7 +1142,7 @@ function renderPagos() {
   const paidSum = paidIn(p), pending = pendIn(p), ps = pasajes(p), ch = now ? cuentaHoy(p) : null;
   const sumOf = l => l.reduce((s, e) => s + e.amount + (e.subsIn || 0), 0);
   const fo = k => S.fold[k + p.n] ? "open" : "";
-  const incomeLbl = p.n === 1 ? "Efectivo al 7 oct" : p.aguinaldo ? "2 nóminas + aguinaldo" : p.start === SIN_NOMINA ? "Sin nómina (llegó el 20 dic)" : "Nómina";
+  const incomeLbl = p.n === 1 ? "Efectivo al 7 oct" : p.aguinaldo ? "2 nóminas + aguinaldo" : p.start === SIN_NOMINA ? "Sin nómina (llegó el 18 dic)" : "Nómina";
   const L = (cls, a, b) => `<div class="line ${cls}"><span>${a}</span><span class="mono">${b}</span></div>`;
   // Lista de lo que falta: en el periodo actual, primero los próximos 7 días
   let porPagar;
@@ -1222,7 +1222,7 @@ function renderDeudas(R) {
       { id: "plata-min-oct", when: "10 oct", txt: `Paga el mínimo (${money(mins[0] ? mins[0].amount : 31514)}).` },
       { id: "plata-cargos", when: "Antes 28 nov", txt: "Cancela en la app el «Seguro» que Plata te cobra cada mes (~$65–$81) y pasa a débito cualquier cargo automático." },
       { id: "plata-min-nov", when: "10 nov", txt: `Paga el mínimo (${money(mins[1] ? mins[1].amount : 31514)}). Casi todo se va a intereses.` },
-      { id: "plata-liquidar", when: "20 dic", txt: `En la app: Pagar → Deuda total. Estimado ${money(liq ? liq.amount : 0)}.` },
+      { id: "plata-liquidar", when: "Dic", txt: `En la app: Pagar → Deuda total. Estimado ${money(liq ? liq.amount : 0)}.` },
       { id: "plata-cero", when: "1–2 días", txt: "Espera a que la app marque $0 de deuda." },
       { id: "plata-cancelar", when: "Al ver $0", txt: "Pide la cancelación por el chat de la app (o al 55 9777 9000, 24 horas). Sin comisión; queda cancelada al día hábil siguiente." },
       { id: "plata-constancia", when: "Mismo día", txt: "Pide tu constancia de terminación y finiquito." },
@@ -1236,8 +1236,8 @@ function renderDeudas(R) {
       <div class="progress-dots" aria-hidden="true">${steps.map(s => `<i class="${SD(s.id) ? "on" : ""}"></i>`).join("")}</div>
       ${d.closed ? `<p style="font-size:.88rem">La pagaste completa y la cancelaste. Te quedan 2 pasos: pide tu constancia de terminación y finiquito, y en 1 o 2 meses revisa que tu Buró diga cuenta cerrada sin adeudo.</p>` : `
       <div class="kv"><div><span>Intereses al mes hoy</span><b class="c-bad">~${money0(perMonth)}</b></div><div><span>Su mínimo</span><b>${money(d.cuota)}</b></div>
-        <div><span>Tu tasa (sin IVA)</span><b>${(d.apr * 100).toFixed(1)}%</b></div><div><span>Liquidar el 20 dic</span><b>~${money0(liq ? liq.amount : 0)}</b></div></div>
-      <p style="font-size:.88rem">${perMonth >= d.cuota ? `Con el mínimo la deuda crece: los intereses (~${money0(perMonth)} con IVA) son más que el mínimo.` : `Con el mínimo casi no baja: de ${money0(d.cuota)}, ~${money0(perMonth)} se van a intereses.`} El 20 de diciembre, con el aguinaldo, es la primera fecha en que tu efectivo alcanza para liquidarla sin quedarte sin colchón. Cada $1,000 que le abones antes te ahorra ~${money0(per1000)} al mes.</p>`}
+        <div><span>Tu tasa (sin IVA)</span><b>${(d.apr * 100).toFixed(1)}%</b></div><div><span>Liquidar en dic</span><b>~${money0(liq ? liq.amount : 0)}</b></div></div>
+      <p style="font-size:.88rem">${perMonth >= d.cuota ? `Con el mínimo la deuda crece: los intereses (~${money0(perMonth)} con IVA) son más que el mínimo.` : `Con el mínimo casi no baja: de ${money0(d.cuota)}, ~${money0(perMonth)} se van a intereses.`} Diciembre, con tu nómina y el aguinaldo, es la primera fecha en que tu efectivo alcanza para liquidarla sin quedarte sin colchón. Cada $1,000 que le abones antes te ahorra ~${money0(per1000)} al mes.</p>`}
       <details class="more"><summary>Ver los ${steps.length} pasos</summary>
         <div class="rows">${steps.map(s => `<div class="item ${SD(s.id) ? "done" : ""}"><label class="row" for="st-${s.id}" style="grid-template-columns:26px 74px minmax(0,1fr)">
           <input type="checkbox" id="st-${s.id}" data-step="${s.id}" ${SD(s.id) ? "checked" : ""} ${S.canWrite && !(d.closed && AUTO_ST.includes(s.id)) ? "" : "disabled"}>
