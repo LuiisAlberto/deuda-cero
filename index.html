@@ -657,16 +657,16 @@ function buildDebts(aj) {
     /* Tarjetas: estados de cuenta de octubre 2026. saldo = deuda al corte + lo que pagaste antes del corte. */
     { key: "plata", cat: "Tarjeta", name: "Plata Card", cuota: 85000, saldo: 812486, freq: "Corte día 12 · paga el 10",
       sched: [[D(2026, 10, 10), 31514], [D(2026, 11, 10), 85000], [D(2026, 12, 10), 85000]], kind: "minimo", liq: L(D(2026, 11, 28)),
-      apr: 0.999, since: D(2026, 10, 12), cancel: true,
-      info: "Corte 12 oct: debes $7,809.72 al 99.9% anual + IVA. Mínimo $850 (el 10 nov)" },
+      apr: 0.999, since: D(2026, 10, 12), cancel: true, closed: D(2026, 12, 23),
+      info: "Pagada por completo y cancelada (dato tuyo, 23 dic)" },
     { key: "storitc", cat: "Tarjeta", name: "Stori TC", cuota: 117098, saldo: 214211, freq: "Corte día 12 · paga el 4",
       sched: [[D(2026, 11, 4), 117098, "sinint"]], kind: "minimo", liq: L(D(2026, 11, 28)),
       apr: 0.699, since: D(2026, 11, 4),
       info: "Corte 12 oct: $1,170.98 sin intereses + $971.13 a meses al 69.9%" },
-    /* 13 nov: solo el mínimo (noviembre no alcanza con Digitt y Nu Préstamo); se liquida el 28 nov con el aguinaldo, con ~$330 de intereses (94.9% + IVA). */
+    /* Pagada por completo y cancelada (dato tuyo, 23 dic). El monto exacto de la liquidación no lo tengo: el plan deja su estimado. */
     { key: "bradescard", cat: "Tarjeta", name: "Bradescard", cuota: 153500, saldo: 663113, freq: "Corte día 20 · paga el 13",
-      sched: [[D(2026, 10, 13), 112677], [D(2026, 11, 13), 153500]], kind: "minimo", liq: L(AGUINALDO), liqExtra: 33000,
-      info: "Corte 20 oct: saldo $5,504.36. El 13 nov pagas el mínimo ($1,535) y el 28 nov la liquidas" },
+      sched: [[D(2026, 10, 13), 112677], [D(2026, 11, 13), 153500]], kind: "minimo", liq: L(AGUINALDO), liqExtra: 33000, closed: D(2026, 12, 23),
+      info: "Pagada por completo y cancelada (dato tuyo, 23 dic)" },
     { key: "klar", cat: "Tarjeta", name: "Klar", cuota: 66592, saldo: 249226, freq: "Corte día 5 · paga el 15",
       sched: [[D(2026, 10, 15), 66593], [D(2026, 11, 15), 66592]], kind: "minimo", liq: L(AGUINALDO),
       apr: 0.3361, since: D(2026, 10, 5),
@@ -797,7 +797,7 @@ const KIND = { minimo: "Mínimo", cuota: "Cuota", liquidar: "Liquidar", ultimo: 
 const PNOTE = {
   1: "<strong>Modo contención.</strong> Solo mínimos y cuotas obligatorias para seguir al corriente en Buró. Nada de salidas pagadas ni compras con tarjeta hasta el 28.",
   2: "<strong>Noviembre viene cargado.</strong> 3 nov: paga Digitt a mano desde tu débito Banamex ($1,689.15). 4 nov: pásale $972.50 a tu cuenta Nu para el préstamo, y paga Stori TC sin intereses. 13 nov: Bradescard solo el mínimo ($1,535). GTA VI: preventa con Banamex entre el 9 y el 18 nov, nunca con otra tarjeta. Anota lo que gastas.",
-  3: "<strong>Llegan tu nómina y el aguinaldo (~$47,548; fecha por confirmar): liquida las 5 tarjetas y Digitt.</strong> Plata, Bradescard, Stori TC, Klar y Nu TC son las más caras. Creditea, Stori Préstamo y Nu Préstamo siguen con sus pagos normales y se liquidan en enero y febrero. Antes de liquidar, pide en cada app el monto exacto. Tu nómina de diciembre podría llegar hasta principios de enero: lo que sobre es tu colchón.",
+  3: "<strong>Llegan tu nómina y el aguinaldo (~$47,548; fecha por confirmar): liquida las tarjetas que faltan y Digitt.</strong> Plata y Bradescard ya están pagadas y canceladas. Faltan Stori TC, Klar y Nu TC, que son las más caras. Creditea, Stori Préstamo y Nu Préstamo siguen con sus pagos normales y se liquidan en enero y febrero. Antes de liquidar, pide en cada app el monto exacto. Tu nómina de diciembre podría llegar hasta principios de enero: lo que sobre es tu colchón.",
   4: "<strong>GTA VI.</strong> El pago de Banamex del 28 dic trae el GTA VI ($1,879): paga el total para no generar intereses, no el mínimo. Si tu nómina de diciembre llega hasta enero, ese pago sale de lo que te sobró del aguinaldo.",
   5: "<strong>Liquida Creditea y Stori Préstamo.</strong> Pide en cada app el monto exacto para liquidar; suele ser menor que lo que falta en cuotas.",
   6: "<strong>Liquida Nu Préstamo.</strong> Con esto ya no debes nada caro: solo queda Banamex al 15% y tus conciertos.",
@@ -810,6 +810,8 @@ const CUR = periodOf(TODAY) || (TODAY < PERIODS[0].start ? 1 : NP);
 const S = { aj: { ...DEFAULT_AJ }, paid: {}, steps: {}, sel: CUR, store: "none", canWrite: true, db: null, plan: null, ev: {}, dm: {},
   tab: "hoy", filter: "todas", mas: "gastos", chartSel: CUR, statusKind: "", statusTxt: "", gastos: {}, stmtOpen: {}, fold: {} };
 const $ = id => document.getElementById(id);
+/* Pagado: lo que marcaste, o automático si la deuda ya está cerrada (pagada y cancelada). */
+const PD = id => S.paid[id] || (S.auto && S.auto[id]) || null;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const num = (v, d, lo = 0, hi = 1e7) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -909,8 +911,8 @@ async function editPaid(ev, pesos) {
 
 /* ---------- Cálculo ---------- */
 function recompute() {
-  S.plan = buildPlan(S.aj); S.ev = {}; S.dm = {};
-  for (const d of S.plan.debts) { S.dm[d.key] = d; for (const e of d.events) S.ev[e.id] = e; }
+  S.plan = buildPlan(S.aj); S.ev = {}; S.dm = {}; S.auto = {};
+  for (const d of S.plan.debts) { S.dm[d.key] = d; for (const e of d.events) { S.ev[e.id] = e; if (d.closed) S.auto[e.id] = { monto: e.amount + (e.subsIn || 0), fecha: String(d.closed), auto: true }; } }
   for (const p of S.plan.periods) for (const e of p.subEv) S.ev[e.id] = e;
   render();
 }
@@ -918,7 +920,7 @@ function realState() {
   const P = S.plan; const byKey = {};
   for (const d of P.debts) byKey[d.key] = { paid: 0, closed: false };
   for (const d of P.debts) for (const e of d.events) {
-    const p = S.paid[e.id]; if (!p) continue;
+    const p = PD(e.id); if (!p) continue;
     byKey[d.key].paid += e.subsIn ? Math.min(p.monto, e.amount) : p.monto;   // las suscripciones del pago no son deuda
     if (e.kind === "liquidar" || e.kind === "ultimo") byKey[d.key].closed = true;
   }
@@ -931,7 +933,7 @@ function realAt(end) {
   for (const d of S.plan.debts) {
     let paid = 0, closed = false;
     for (const e of d.events) {
-      const r = S.paid[e.id]; if (!r || (Number(r.fecha) || 0) > end) continue;
+      const r = PD(e.id); if (!r || (Number(r.fecha) || 0) > end) continue;
       paid += e.subsIn ? Math.min(r.monto, e.amount) : r.monto; if (e.kind === "liquidar" || e.kind === "ultimo") closed = true;
     }
     rem += closed ? 0 : Math.max(0, d.saldo - paid);
@@ -954,8 +956,8 @@ function pasajes(p) {
 }
 const nd = n => `${n} ${n === 1 ? "día" : "días"}`;
 const evIn = p => [...p.events, ...p.subEv];
-const paidIn = p => evIn(p).reduce((s, e) => s + (S.paid[e.id] ? S.paid[e.id].monto : 0), 0);
-const pendIn = p => evIn(p).filter(e => !S.paid[e.id]).reduce((s, e) => s + e.amount + (e.subsIn || 0), 0);
+const paidIn = p => evIn(p).reduce((s, e) => s + (PD(e.id) ? PD(e.id).monto : 0), 0);
+const pendIn = p => evIn(p).filter(e => !PD(e.id)).reduce((s, e) => s + e.amount + (e.subsIn || 0), 0);
 const subsNames = e => (e.subsList || []).map(s => s.name.replace(/ \(.*\)$/, "")).join(", ");
 /* Lo que debería haber en la cuenta hoy. Arranque: efectivo − pasajes usados − pagos hechos. Después: pasajes + pagos que faltan. */
 function cuentaHoy(p) {
@@ -981,20 +983,21 @@ const checkBadge = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r + 4}" st
 
 /* ---------- Piezas ---------- */
 function payRow(e, pre, editable) {
-  const d = S.dm[e.key] || { name: e.name }, paid = S.paid[e.id], late = !paid && e.date < TODAY, id = pre + e.id;
+  const d = S.dm[e.key] || { name: e.name }, paid = PD(e.id), late = !paid && e.date < TODAY, id = pre + e.id;
   const when = e.kind === "liquidar" && e.date === AGUINALDO ? "Aguin." : fmtD(e.date);
   const bits = [];
   if (late) bits.push('<span class="c-bad">Vencido</span>');
+  if (paid && paid.auto) bits.push("Pagada y cancelada");
   if (e.kind === "liquidar") bits.push('<span class="lq">Liquidar</span>');
   else if (e.kind !== "cuota" && !(e.kind === "ultimo" && d.n === 1)) bits.push(KIND[e.kind]);
   if (e.subsIn) bits.push(`incluye ${esc(subsNames(e))}`);
   if (e.kind === "liquidar" && e.interest) bits.push(`~${money0(e.interest)} de intereses`);
   return `<div class="item ${paid ? "done" : ""}"><label class="row" for="${id}">
-      <input type="checkbox" id="${id}" data-ev="${e.id}" ${paid ? "checked" : ""} ${S.canWrite ? "" : "disabled"} aria-label="Marcar ${esc(d.name)} ${money(e.amount + (e.subsIn || 0))} como pagado">
+      <input type="checkbox" id="${id}" data-ev="${e.id}" ${paid ? "checked" : ""} ${S.canWrite && !(paid && paid.auto) ? "" : "disabled"} aria-label="Marcar ${esc(d.name)} ${money(e.amount + (e.subsIn || 0))} como pagado">
       <span class="date mono">${when}</span>
       <span class="what"><span class="name">${esc(d.name)}</span>${bits.length ? `<span class="sub2">${bits.join(" · ")}</span>` : ""}</span>
       <span class="amt mono">${money(e.amount + (e.subsIn || 0))}</span></label>
-    ${paid && editable ? `<div class="paidedit"><label for="m-${id}">Pagaste</label><input class="mono" type="number" step="0.01" min="0" id="m-${id}" data-edit="${e.id}" value="${(paid.monto / 100).toFixed(2)}" ${S.canWrite ? "" : "disabled"}></div>` : ""}
+    ${paid && !paid.auto && editable ? `<div class="paidedit"><label for="m-${id}">Pagaste</label><input class="mono" type="number" step="0.01" min="0" id="m-${id}" data-edit="${e.id}" value="${(paid.monto / 100).toFixed(2)}" ${S.canWrite ? "" : "disabled"}></div>` : ""}
   </div>`;
 }
 
@@ -1061,7 +1064,7 @@ function renderHoy(R) {
   hr.innerHTML = ringSVG(300, 24, [{ from: 0, to: pct / 100, color: "var(--accent)" }, { from: Math.min(planTo, pct / 100 + .012), to: planTo, color: "var(--bar)", op: .55, cap: "butt" }], checkBadge(150, 12, 13));
   hr.appendChild(inner);
   const all = [...P.debts.flatMap(d => d.events), ...P.periods.flatMap(p => p.subEv)].sort((a, b) => a.date - b.date || a.key.localeCompare(b.key));
-  const pend = all.filter(e => !S.paid[e.id]);
+  const pend = all.filter(e => !PD(e.id));
   const nx = pend[0];
   const nc = $("nextCard");
   if (nx) {
@@ -1117,7 +1120,7 @@ function renderPagos() {
   el.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.chip) === S.sel)));
   const p = P.periods[S.sel - 1], now = p.n === CUR;
   const all = evIn(p).sort((a, b) => a.date - b.date || a.key.localeCompare(b.key));
-  const paidL = all.filter(e => S.paid[e.id]), pendL = all.filter(e => !S.paid[e.id]);
+  const paidL = all.filter(e => PD(e.id)), pendL = all.filter(e => !PD(e.id));
   const paidSum = paidIn(p), pending = pendIn(p), ps = pasajes(p), ch = now ? cuentaHoy(p) : null;
   const sumOf = l => l.reduce((s, e) => s + e.amount + (e.subsIn || 0), 0);
   const fo = k => S.fold[k + p.n] ? "open" : "";
@@ -1177,7 +1180,7 @@ const STMT = {
 };
 function stmtHTML(x) {
   const s = STMT[x.key], c = CARDS[x.key]; if (!s || !c) return "";
-  const futAll = x.events.filter(e => e.date >= TODAY || !S.paid[e.id]), fut = futAll.slice(0, 4);
+  const futAll = x.events.filter(e => e.date >= TODAY || !PD(e.id)), fut = futAll.slice(0, 4);
   const R = (a, b, sub) => `<div class="r"><span>${a}${sub ? `<small>${sub}</small>` : ""}</span><span class="mono">${b}</span></div>`;
   return `<details class="stmt" data-stmt="${x.key}" ${S.stmtOpen[x.key] ? "open" : ""}><summary>Qué trae su estado de cuenta</summary><div class="sx">
     <div class="tg"><span class="tag">Corte día ${c.cut}</span><span class="tag">Pagas el ${c.due}${c.dueNext ? " del mes siguiente" : ""}</span><span class="tag">${esc(s.tasa)}</span></div>
@@ -1185,7 +1188,7 @@ function stmtHTML(x) {
     ${s.items.map(([n, v]) => R(esc(n), money(v))).join("")}
     <div class="r tot"><span>${esc(s.tot[0])}</span><span class="mono">${money(s.tot[1])}</span></div>
     <p class="muted" style="margin:0; font-size:.8rem">${esc(s.nota)}</p>
-    ${fut.length ? `<span class="eyebrow">Lo que sigue en el plan</span>` + fut.map(e => R(`${fmtD(e.date)} · ${KIND[e.kind]}${S.paid[e.id] ? " · pagado" : ""}`, money(e.amount + (e.subsIn || 0)), e.subsIn ? `Incluye ${esc(subsNames(e))} (${money0(e.subsIn)})` : (e.kind === "liquidar" ? "Pide en la app el monto exacto" : ""))).join("") : ""}
+    ${fut.length ? `<span class="eyebrow">Lo que sigue en el plan</span>` + fut.map(e => R(`${fmtD(e.date)} · ${KIND[e.kind]}${PD(e.id) ? " · pagado" : ""}`, money(e.amount + (e.subsIn || 0)), e.subsIn ? `Incluye ${esc(subsNames(e))} (${money0(e.subsIn)})` : (e.kind === "liquidar" ? "Pide en la app el monto exacto" : ""))).join("") : ""}
     ${futAll.length > 4 ? `<span class="muted" style="font-size:.8rem">Y ${futAll.length - 4} pagos más; todos están en Pagos.</span>` : ""}
   </div></details>`;
 }
@@ -1207,16 +1210,19 @@ function renderDeudas(R) {
       { id: "plata-constancia", when: "Mismo día", txt: "Pide tu constancia de terminación y finiquito." },
       { id: "plata-buro", when: "1–2 meses", txt: "Revisa tu Buró: debe decir cuenta cerrada sin adeudo." },
     ];
-    const done = steps.filter(s => S.steps[s.id]).length;
+    const AUTO_ST = ["plata-min-oct", "plata-cargos", "plata-min-nov", "plata-liquidar", "plata-cero", "plata-cancelar"];
+    const SD = id => S.steps[id] || (d.closed && AUTO_ST.includes(id));
+    const done = steps.filter(s => SD(s.id)).length;
     $("mission").innerHTML = `
-      <div class="card-h"><div><span class="eyebrow" style="color:var(--accent-text)">Misión</span><h2>Liquidar y cancelar Plata Card</h2></div>${miniRing(done / steps.length, "var(--accent)", 50, 6, `<b>${done}/${steps.length}</b>`)}</div>
-      <div class="progress-dots" aria-hidden="true">${steps.map(s => `<i class="${S.steps[s.id] ? "on" : ""}"></i>`).join("")}</div>
+      <div class="card-h"><div><span class="eyebrow" style="color:var(--accent-text)">Misión</span><h2>${d.closed ? "Plata Card pagada y cancelada" : "Liquidar y cancelar Plata Card"}</h2></div>${miniRing(done / steps.length, "var(--accent)", 50, 6, `<b>${done}/${steps.length}</b>`)}</div>
+      <div class="progress-dots" aria-hidden="true">${steps.map(s => `<i class="${SD(s.id) ? "on" : ""}"></i>`).join("")}</div>
+      ${d.closed ? `<p style="font-size:.88rem">La pagaste completa y la cancelaste. Te quedan 2 pasos: pide tu constancia de terminación y finiquito, y en 1 o 2 meses revisa que tu Buró diga cuenta cerrada sin adeudo.</p>` : `
       <div class="kv"><div><span>Intereses al mes hoy</span><b class="c-bad">~${money0(perMonth)}</b></div><div><span>Su mínimo</span><b>${money(d.cuota)}</b></div>
         <div><span>Tu tasa (sin IVA)</span><b>${(d.apr * 100).toFixed(1)}%</b></div><div><span>Liquidar el 28 nov</span><b>~${money0(liq ? liq.amount : 0)}</b></div></div>
-      <p style="font-size:.88rem">${perMonth >= d.cuota ? `Con el mínimo la deuda crece: los intereses (~${money0(perMonth)} con IVA) son más que el mínimo.` : `Con el mínimo casi no baja: de ${money0(d.cuota)}, ~${money0(perMonth)} se van a intereses.`} El 28 de noviembre es la primera fecha en que tu efectivo alcanza para liquidarla sin quedarte sin colchón. Cada $1,000 que le abones antes te ahorra ~${money0(per1000)} al mes.</p>
+      <p style="font-size:.88rem">${perMonth >= d.cuota ? `Con el mínimo la deuda crece: los intereses (~${money0(perMonth)} con IVA) son más que el mínimo.` : `Con el mínimo casi no baja: de ${money0(d.cuota)}, ~${money0(perMonth)} se van a intereses.`} El 28 de noviembre es la primera fecha en que tu efectivo alcanza para liquidarla sin quedarte sin colchón. Cada $1,000 que le abones antes te ahorra ~${money0(per1000)} al mes.</p>`}
       <details class="more"><summary>Ver los ${steps.length} pasos</summary>
-        <div class="rows">${steps.map(s => `<div class="item ${S.steps[s.id] ? "done" : ""}"><label class="row" for="st-${s.id}" style="grid-template-columns:26px 74px minmax(0,1fr)">
-          <input type="checkbox" id="st-${s.id}" data-step="${s.id}" ${S.steps[s.id] ? "checked" : ""} ${S.canWrite ? "" : "disabled"}>
+        <div class="rows">${steps.map(s => `<div class="item ${SD(s.id) ? "done" : ""}"><label class="row" for="st-${s.id}" style="grid-template-columns:26px 74px minmax(0,1fr)">
+          <input type="checkbox" id="st-${s.id}" data-step="${s.id}" ${SD(s.id) ? "checked" : ""} ${S.canWrite && !(d.closed && AUTO_ST.includes(s.id)) ? "" : "disabled"}>
           <span class="date mono">${esc(s.when)}</span><span class="name" style="font-weight:500">${esc(s.txt)}</span></label></div>`).join("")}</div>
         <p class="muted" style="font-size:.76rem">Tu estado de cuenta (corte 12 oct 2026): tasa fija de 99.9% anual sin IVA; CAT de 161.46% sin IVA.</p>
       </details>`;
@@ -1233,14 +1239,14 @@ function renderDeudas(R) {
     return `<div class="groupt"><span>${LBL[g]}</span><span class="mono">${money(tot)}</span></div>` + ds.map(x => {
       const k = R.byKey[x.key], pc = x.saldo ? Math.round((1 - k.rem / x.saldo) * 100) : 100;
       const lastEv = x.events[x.events.length - 1];
-      const end = x.zeroDate ? (lastEv && lastEv.kind === "liquidar" ? (x.zeroDate === AGUINALDO ? "Se liquida con el aguinaldo" : "Se liquida el " + fmtD(x.zeroDate)) : "Último pago " + fmtDY(x.zeroDate)) : "Termina después del plan";
+      const end = x.closed ? "Pagada y cancelada" : x.zeroDate ? (lastEv && lastEv.kind === "liquidar" ? (x.zeroDate === AGUINALDO ? "Se liquida con el aguinaldo" : "Se liquida el " + fmtD(x.zeroDate)) : "Último pago " + fmtDY(x.zeroDate)) : "Termina después del plan";
       return `<div class="debt ${k.rem === 0 ? "zero" : ""}">
         ${miniRing(pc / 100, k.rem === 0 ? "var(--ok)" : x.cat === "Tarjeta" ? "var(--accent)" : x.cat === "Préstamo" ? "var(--bar)" : "var(--ok)", 56, 7, `<b>${pc}%</b>`)}
-        <div class="debt-top"><span class="n">${esc(x.name)}${x.cancel ? '<span class="tag liq">Cancelar</span>' : ""}</span><span class="s">${k.rem === 0 ? "Liquidada" : money(k.rem)}</span></div>
+        <div class="debt-top"><span class="n">${esc(x.name)}${x.closed ? '<span class="tag">Cancelada</span>' : x.cancel ? '<span class="tag liq">Cancelar</span>' : ""}</span><span class="s">${k.rem === 0 ? "Liquidada" : money(k.rem)}</span></div>
         <div class="meter" aria-hidden="true"><i style="width:${pc}%"></i></div>
-        <div class="meta"><span>${x.n ? (() => { const done = x.pre + x.events.filter(e => S.paid[e.id]).length; return done >= x.n ? `${x.n} de ${x.n} pagados` : `${done} de ${x.n} pagado${done === 1 ? "" : "s"} · ${x.n - done === 1 ? "falta 1" : "faltan " + (x.n - done)}`; })() : esc(x.info)}</span></div>
-        ${(() => { const nx = x.events.find(e => !S.paid[e.id]); return `<div class="meta"><span>${nx ? `Próximo: ${money(nx.amount + (nx.subsIn || 0))} el ${fmtD(nx.date)} · ` : ""}${esc(x.freq)}</span><span>${esc(end)}</span></div>`; })()}
-        ${x.interestTotal ? `<div class="meta"><span class="c-bad">Intereses estimados hasta liquidarla: ${money0(x.interestTotal)}</span></div>` : ""}
+        <div class="meta"><span>${x.n ? (() => { const done = x.pre + x.events.filter(e => PD(e.id)).length; return done >= x.n ? `${x.n} de ${x.n} pagados` : `${done} de ${x.n} pagado${done === 1 ? "" : "s"} · ${x.n - done === 1 ? "falta 1" : "faltan " + (x.n - done)}`; })() : esc(x.info)}</span></div>
+        ${(() => { const nx = x.events.find(e => !PD(e.id)); return `<div class="meta"><span>${nx ? `Próximo: ${money(nx.amount + (nx.subsIn || 0))} el ${fmtD(nx.date)} · ` : ""}${esc(x.freq)}</span><span>${esc(end)}</span></div>`; })()}
+        ${x.interestTotal && !x.closed ? `<div class="meta"><span class="c-bad">Intereses estimados hasta liquidarla: ${money0(x.interestTotal)}</span></div>` : ""}
         ${x.cat === "Tarjeta" ? stmtHTML(x) : ""}</div>`;
     }).join("");
   }).join("");
