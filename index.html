@@ -547,7 +547,7 @@ const daysBetween = (a, b) => Math.round((new Date(dY(b), dM(b) - 1, dD(b)) - ne
 const AGUINALDO = D(2026, 12, 20);   // el aguinaldo llega el 20 dic (fecha límite de ley); la nómina sigue el 28 nov
 /* La nómina de diciembre llegó junto con el aguinaldo; la siguiente es a finales de enero (dato tuyo, 23 dic). */
 const SIN_NOMINA = D(2026, 12, 28);
-const AGUINALDO_AMT = 2277100;       // nómina + aguinaldo ≈ $47,548 (dato tuyo: no tienes el año completo)
+const AGUINALDO_AMT = 2097000;   // aguinaldo: ~$20,970 (dato tuyo, 23 dic)
 /* Préstamos: fecha en que se liquida cada uno (los que no caben con el aguinaldo siguen con sus cuotas y se liquidan después) */
 const LOAN_LIQ = { nutc: D(2027, 1, 28), klar: D(2026, 12, 24), digitt: D(2027, 1, 4), creditea: D(2027, 1, 28), storipres: D(2027, 1, 28), nupres: D(2027, 2, 28) };   // te deja ≥ $5,000 libres cada mes
 /* Tarjetas: día de corte, día límite (dueNext = el límite cae el mes siguiente al corte) y último estado de cuenta revisado. */
@@ -577,7 +577,7 @@ const TC_SUBS = [
 const TC_ONEOFF = [
   /* Compra planeada: preventa entre el 9 y el 18 nov (después del corte del 8) → estado del 8 dic → se paga completa el 28 dic */
   { key: "gta", name: "GTA VI (preventa Xbox)", c: 187900, card: "banamex", date: D(2026, 11, 12), compra: true },
-  /* Compra en Sam's del 20 dic con la tarjeta Banamex (correo de Banamex). Si la pasaste a meses, cambia este cargo. */
+  /* Compra en Sam's del 20 dic con la tarjeta Banamex: se paga completa al corte; una parte la pone tu familia (dato tuyo). El plan cuenta el total. */
   { key: "sams", name: "Sam's Club (20 dic)", c: 333600, card: "banamex", date: D(2026, 12, 20), compra: true }];
 /* Suscripciones a débito: se marcan con check en cada periodo. */
 const DEB_SUBS = [
@@ -808,7 +808,7 @@ const PNOTE = {
   1: "<strong>Modo contención.</strong> Solo mínimos y cuotas obligatorias para seguir al corriente en Buró. Nada de salidas pagadas ni compras con tarjeta hasta el 28.",
   2: "<strong>Noviembre viene cargado.</strong> 3 nov: paga Digitt a mano desde tu débito Banamex ($1,689.15). 4 nov: pásale $972.50 a tu cuenta Nu para el préstamo, y paga Stori TC sin intereses. 13 nov: Bradescard solo el mínimo ($1,535). GTA VI: preventa con Banamex entre el 9 y el 18 nov, nunca con otra tarjeta. Anota lo que gastas.",
   3: "<strong>En diciembre te pagaron el mes y el aguinaldo juntos, y la siguiente nómina es hasta el 28 ene.</strong> Lo que te sobre de aquí tiene que durarte todo enero. Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). El 24 dic liquida Klar: cobra 74.4% y en su app pide el monto exacto (unos $2,926). Guárdalo: es tu colchón hasta el 28 ene.",
-  4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae tu compra de Sam's ($3,336): págalo completo.",
+  4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae tu compra de Sam's ($3,336): págalo completo. La parte que te dé tu familia es extra para tu colchón.",
   5: "<strong>Liquida Creditea (el 23 dic debías $4,884.83), Stori Préstamo y lo que queda de Nu TC.</strong> Pide en cada app el monto exacto para liquidar; suele ser menor que lo que falta en cuotas.",
   6: "<strong>Liquida Nu Préstamo.</strong> Con esto ya no debes nada caro: solo quedan Banamex al 15% y los meses sin intereses de Stori.",
 };
