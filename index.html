@@ -702,6 +702,9 @@ function buildDebts(aj) {
       sched: monthlyDates(2026, 11, 1, 3).map(d => [d, 60350]), kind: "cuota", liq: D(2026, 12, 23), closed: D(2026, 12, 23), info: "Ya no debes nada (dato tuyo, 23 dic)" },
     { key: "conc4", cat: "Concierto", name: "Evento GTA VI", cuota: 74800, saldo: 74800, freq: "Pago único · débito", n: 1, pre: 0,
       sched: [[D(2026, 11, 3), 74800]], kind: "cuota", liq: null, info: "Lo que falta del boleto: un pago el 3 nov" },
+    /* Xbox Series X: $20,899 a 6 meses sin intereses con la tarjeta de un amigo; le pagas a él desde principios de enero (dato tuyo, 23 dic). El día 5 es estimado. */
+    { key: "xbox", cat: "Compra", name: "Xbox Series X (tarjeta de un amigo)", cuota: 348317, saldo: 2089900, freq: "Mensual · principios de mes · a tu amigo", n: 6, pre: 0,
+      sched: monthlyDates(2027, 1, 5, 6).map((d, i) => [d, i === 5 ? 348315 : 348317]), kind: "cuota", liq: null, info: "6 pagos de $3,483.17 sin intereses, ene–jun 2027" },
   ];
 }
 
@@ -788,7 +791,7 @@ function buildPlan(aj) {
     paidCum += p.debt - p.interest; p.remaining = total0 - paidCum;
   }
   const lastDate = list => list.reduce((m, d) => d.zeroDate === null ? Infinity : Math.max(m, d.zeroDate), 0);
-  const zAll = lastDate(debts), zCore = lastDate(debts.filter(d => d.key !== "banamex" && d.cat !== "Concierto"));   // préstamos y tarjetas caras
+  const zAll = lastDate(debts), zCore = lastDate(debts.filter(d => d.key !== "banamex" && d.cat !== "Concierto" && d.cat !== "Compra"));   // préstamos y tarjetas caras
   return { debts, periods, total0, zAll, zCore };
 }
 
@@ -816,7 +819,7 @@ const PNOTE = {
   1: "<strong>Modo contención.</strong> Solo mínimos y cuotas obligatorias para seguir al corriente en Buró. Nada de salidas pagadas ni compras con tarjeta hasta el 28.",
   2: "<strong>Noviembre viene cargado.</strong> 3 nov: paga Digitt a mano desde tu débito Banamex ($1,689.15). 4 nov: pásale $972.50 a tu cuenta Nu para el préstamo, y paga Stori TC sin intereses. 13 nov: Bradescard solo el mínimo ($1,535). GTA VI: preventa con Banamex entre el 9 y el 18 nov, nunca con otra tarjeta. Anota lo que gastas.",
   3: "<strong>Te pagaron el mes el 18 dic y el aguinaldo el 22 dic; la siguiente nómina es hasta finales de enero.</strong> Lo que te sobre de aquí tiene que durarte todo enero. Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). Klar ya está al corriente: su estado del 5 ene te dirá cuánto pagar el 15 ene. Ya apartaste $4,000 para el concierto de Nsqk y $4,000 para tu transporte de enero. Lo demás es tu colchón hasta el 28 ene.",
-  4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); el 23 dic su app daba $4,777.45 para liquidar. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae Sam's ($3,336) y Boletomóvil ($978, del 8 dic, después del corte): págalo completo. La parte que te dé tu familia es extra para tu colchón.",
+  4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); el 23 dic su app daba $4,777.45 para liquidar. Si no te alcanza ese día, paga solo la cuota de $1,689.15. A principios de mes le pagas a tu amigo la primera de 6 mensualidades de la Xbox ($3,483.17). El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae Sam's ($3,336) y Boletomóvil ($978, del 8 dic, después del corte): págalo completo. La parte que te dé tu familia es extra para tu colchón.",
   5: "<strong>Liquida Klar (cobra 74.4%), Creditea (el 23 dic debías $4,884.83), Stori Préstamo y lo que queda de Nu TC.</strong> Pide en cada app el monto exacto para liquidar; suele ser menor que lo que falta en cuotas.",
   6: "<strong>Liquida Nu Préstamo.</strong> Con esto ya no debes nada caro: solo quedan Banamex al 15% y los meses sin intereses de Stori.",
 };
@@ -1101,7 +1104,7 @@ function renderHoy(R) {
   const ps = pasajes(p), ch = cuentaHoy(p);
   const perLen = daysBetween(p.start, p.end) + 1, perGone = clamp01((daysBetween(p.start, TODAY)) / perLen);
   const paidP = paidIn(p), pendP = pendIn(p);
-  const core = P.debts.filter(d => d.key !== "banamex" && d.cat !== "Concierto"), coreS = core.reduce((s, d) => s + d.saldo, 0), coreR = core.reduce((s, d) => s + R.byKey[d.key].rem, 0);
+  const core = P.debts.filter(d => d.key !== "banamex" && d.cat !== "Concierto" && d.cat !== "Compra"), coreS = core.reduce((s, d) => s + d.saldo, 0), coreR = core.reduce((s, d) => s + R.byKey[d.key].rem, 0);
   $("hoyStats").innerHTML = `
     <div class="stat">${miniRing(perGone, "var(--bar)", 34, 4)}<div><span class="eyebrow">Nómina</span><b>${nxtPay ? (daysBetween(TODAY, nxtPay.start) === 0 ? "Hoy" : daysBetween(TODAY, nxtPay.start) === 1 ? "Mañana" : daysBetween(TODAY, nxtPay.start) + " días") : "—"}</b><span class="s">${nxtPay ? fmtD(nxtPay.start) + " · " + money0(2477700) + (nxtPay.start <= AGUINALDO && AGUINALDO <= nxtPay.end ? " + aguinaldo" : "") : ""}</span></div></div>
     <div class="stat">${miniRing(p.free > 0 ? 1 : 0, "var(--ok)", 34, 4)}<div><span class="eyebrow">Libre del mes</span><b class="${p.free < 0 ? "c-bad" : ""}">${money0(p.free)}</b><span class="s">al ${fmtD(p.end)}</span></div></div>
@@ -1251,10 +1254,10 @@ function renderDeudas(R) {
     det.addEventListener("toggle", () => { S.missionOpen = det.open; });
   }
   // Filtro
-  const F = [["todas", "Todas"], ["Préstamo", "Préstamos"], ["Tarjeta", "Tarjetas"], ["Concierto", "Conciertos"]];
+  const F = [["todas", "Todas"], ["Préstamo", "Préstamos"], ["Tarjeta", "Tarjetas"], ["Concierto", "Conciertos"], ["Compra", "Compras"]];
   $("debtSeg").innerHTML = F.map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join("");
-  const groups = S.filter === "todas" ? ["Préstamo", "Tarjeta", "Concierto"] : [S.filter];
-  const LBL = { "Préstamo": "Préstamos", "Tarjeta": "Tarjetas", "Concierto": "Conciertos" };
+  const groups = S.filter === "todas" ? ["Préstamo", "Tarjeta", "Compra", "Concierto"] : [S.filter];
+  const LBL = { "Préstamo": "Préstamos", "Tarjeta": "Tarjetas", "Concierto": "Conciertos", "Compra": "Compras a meses" };
   $("debts").innerHTML = groups.map(g => {
     const ds = P.debts.filter(x => x.cat === g), tot = ds.reduce((s, x) => s + R.byKey[x.key].rem, 0);
     return `<div class="groupt"><span>${LBL[g]}</span><span class="mono">${money(tot)}</span></div>` + ds.map(x => {
