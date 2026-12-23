@@ -578,6 +578,7 @@ const TC_ONEOFF = [
   /* Compra planeada: preventa entre el 9 y el 18 nov (después del corte del 8) → estado del 8 dic → se paga completa el 28 dic */
   { key: "gta", name: "GTA VI (preventa Xbox)", c: 187900, card: "banamex", date: D(2026, 11, 12), compra: true },
   /* Compra en Sam's del 20 dic con la tarjeta Banamex: se paga completa al corte; una parte la pone tu familia (dato tuyo). El plan cuenta el total. */
+  { key: "boletomovil", name: "Boletomóvil (8 dic, después del corte)", c: 97800, card: "banamex", date: D(2026, 12, 9), compra: true },
   { key: "sams", name: "Sam's Club (20 dic)", c: 333600, card: "banamex", date: D(2026, 12, 20), compra: true }];
 /* Suscripciones a débito: se marcan con check en cada periodo. */
 const DEB_SUBS = [
@@ -600,14 +601,16 @@ const CRUNCHY = 28475, CRUNCHY_P = [7, 8, 9, 10];   // anualidad Crunchyroll en 
 const NP = 16;
 const CEL_OCT = 36900;   // celular Movistar del 8 oct (débito, precio anterior): salió del efectivo del arranque
 
+/* Día real en que llegó la nómina, cuando no fue el 28 (estado de cuenta Banamex débito: 26 nov). */
+const NOMINA_DIA = { 202611: 26 };
 function buildPeriods() {
   const ps = [];
   ps.push({ n: 1, start: D(2026, 10, 7) });
-  for (let k = 2; k <= NP + 1; k++) { const [y, m] = addM(2026, 10, k - 2); ps.push({ n: k, start: D(y, m, 28) }); }
+  for (let k = 2; k <= NP + 1; k++) { const [y, m] = addM(2026, 10, k - 2); ps.push({ n: k, start: D(y, m, NOMINA_DIA[y * 100 + m] || 28) }); }
   for (let i = 0; i < NP; i++) {
     const nx = ps[i + 1].start; const dt = new Date(dY(nx), dM(nx) - 1, dD(nx) - 1);
     ps[i].end = toInt(dt);
-    ps[i].name = i === 0 ? "Arranque" : `Nómina 28 ${MES[dM(ps[i].start) - 1]}`;
+    ps[i].name = i === 0 ? "Arranque" : `Nómina ${dD(ps[i].start)} ${MES[dM(ps[i].start) - 1]}`;
     ps[i].range = i === 0 ? `7 – 27 oct` : `${fmtD(ps[i].start)} – ${fmtD(ps[i].end)}`;
     ps[i].short = i === 0 ? "Arr." : `${MES[dM(ps[i].start) - 1]} ${String(dY(ps[i].start)).slice(2)}`;
   }
@@ -645,7 +648,7 @@ function buildDebts(aj) {
   return [
     /* Digitt (app, 23 dic): pagos 8 (29 oct) y 9 (28 nov) hechos. Faltan 4 ene, 2 feb y 1 mar ($1,611.11). */
     { key: "digitt", cat: "Préstamo", name: "Digitt", cuota: 168915, saldo: 836771, freq: "Mensual · a mano con débito Banamex",
-      sched: [[D(2026, 11, 3), 168915], [D(2026, 11, 28), 168915], [D(2027, 1, 4), 168915], [D(2027, 2, 2), 168915], [D(2027, 3, 1), 161111]],
+      sched: [[D(2026, 10, 29), 168915], [D(2026, 11, 28), 168915], [D(2027, 1, 4), 168915], [D(2027, 2, 2), 168915], [D(2027, 3, 1), 161111]],
       kind: "cuota", liq: L(LOAN_LIQ.digitt),
       info: "9 de 12 pagados · faltan 3: 4 ene, 2 feb y 1 mar" },
     { key: "nupres", cat: "Préstamo", name: "Nu Préstamo", cuota: 97250, saldo: 1361500, freq: "Mensual · día 4 · transfieres a tu cuenta Nu",
@@ -653,13 +656,13 @@ function buildDebts(aj) {
       info: "2 de 16 pagados · el 3 vence el 4 nov" },
     /* Fechas de la app de Stori: 15 y fin de mes; si cae en fin de semana o festivo, el siguiente día hábil. */
     { key: "storipres", cat: "Préstamo", name: "Stori Préstamo", cuota: 90631, saldo: 1178203, freq: "Quincenal · 15 y fin de mes (día hábil)",
-      sched: [D(2026, 10, 15), D(2026, 11, 2), D(2026, 11, 17), D(2026, 11, 30), D(2026, 12, 15), D(2026, 12, 31), D(2027, 1, 15),
+      sched: [D(2026, 10, 15), D(2026, 11, 2), D(2026, 11, 17), D(2026, 11, 28), D(2026, 12, 12), D(2026, 12, 31), D(2027, 1, 15),
               D(2027, 2, 1), D(2027, 2, 15), D(2027, 3, 1), D(2027, 3, 15), D(2027, 3, 31), D(2027, 4, 15)].map(d => [d, 90631]),
       kind: "cuota", liq: L(LOAN_LIQ.storipres),
       info: "6 de 18 pagados · faltan 12 (pago 7 el 2 nov)" },
     /* Creditea (app, 23 dic): pago total a hoy $4,884.83 ($4,647.79 de capital + $237.04 de intereses). Último pago: 11 dic. */
     { key: "creditea", cat: "Préstamo", name: "Creditea", cuota: 48691, saldo: 731938, freq: "Quincenal · 15 y 30 (cobro automático)",
-      sched: [[D(2026, 10, 14), 48691], ...quincenalDates(D(2026, 10, 30), [15, 30], 14).map((d, i) => [d, i === 13 ? 50264 : 48691])], kind: "cuota", liq: L(LOAN_LIQ.creditea),
+      sched: [[D(2026, 10, 14), 48691], ...quincenalDates(D(2026, 10, 30), [15, 30], 14).map((d, i) => [d === D(2026, 11, 30) ? D(2026, 11, 27) : d === D(2026, 12, 15) ? D(2026, 12, 11) : d, i === 13 ? 50264 : 48691])], kind: "cuota", liq: L(LOAN_LIQ.creditea),
       info: "Te quedan $4,884.83 (app, 23 dic) · unas 10 quincenas de $486.91" },
     /* Tarjetas: estados de cuenta de octubre 2026. saldo = deuda al corte + lo que pagaste antes del corte. */
     { key: "plata", cat: "Tarjeta", name: "Plata Card", cuota: 85000, saldo: 812486, freq: "Corte día 12 · paga el 10",
@@ -668,7 +671,7 @@ function buildDebts(aj) {
       info: "Pagada por completo y cancelada (dato tuyo, 23 dic)" },
     /* Estado del 12 dic: $1,025.13 para no generar intereses (límite 5 ene) + Airbnb a 3 MSI ($584.83, quedan 2). */
     { key: "storitc", cat: "Tarjeta", name: "Stori TC", cuota: 102513, saldo: 389661, freq: "Corte día 12 · paga el 5",
-      sched: [[D(2026, 11, 4), 117098, "sinint"], [D(2026, 12, 4), 90883, "sinint"], [D(2027, 1, 5), 102513, "sinint"],
+      sched: [[D(2026, 11, 3), 117098, "sinint"], [D(2026, 12, 1), 90883, "sinint"], [D(2027, 1, 5), 102513, "sinint"],
               [D(2027, 2, 5), 58483, "sinint"], [D(2027, 3, 5), 58484, "sinint"]], kind: "sinint", liq: null,
       info: "Corte 12 dic: $1,025.13 sin intereses el 5 ene + Airbnb a meses sin intereses ($1,169.67, 2 pagos)" },
     /* Pagada por completo y cancelada (dato tuyo, 23 dic). El monto exacto de la liquidación no lo tengo: el plan deja su estimado. */
@@ -677,10 +680,10 @@ function buildDebts(aj) {
       info: "Pagada por completo y cancelada (dato tuyo, 23 dic)" },
     /* Estado del 5 dic: saldo $3,652.89; el 12 dic pagaste $805.55. Quedan $1,739.51 a 36 meses al 74.43% + Amazon a 6 MSI ($1,107.83). */
     { key: "klar", cat: "Tarjeta", name: "Klar", cuota: 80555, saldo: 498474, freq: "Corte día 5 · paga el 15",
-      sched: [[D(2026, 10, 15), 66593], [D(2026, 11, 15), 66592], [D(2026, 12, 12), 80555, "sinint"]], kind: "minimo", liq: L(LOAN_LIQ.klar), liqExtra: 7900,
+      sched: [[D(2026, 10, 15), 66593], [D(2026, 11, 17), 66592], [D(2026, 12, 12), 80555, "sinint"]], kind: "minimo", liq: L(LOAN_LIQ.klar), liqExtra: 7900,
       info: "Corte 5 dic: tasa 74.43%. Quedan $1,739.51 a 36 meses + $1,107.83 de Amazon a meses" },
     { key: "nutc", cat: "Tarjeta", name: "Nu TC", cuota: 29181, saldo: 1233853, freq: "Corte día 17 · paga el 28",
-      sched: [[D(2026, 10, 28), 201178], [D(2026, 11, 28), 183780], [D(2026, 12, 21), 762118, "sinint"],
+      sched: [[D(2026, 10, 28), 201178], [D(2026, 11, 27), 183780], [D(2026, 12, 21), 762118, "sinint"],
               [D(2027, 1, 28), 29181], [D(2027, 2, 28), 28931], [D(2027, 3, 28), 28665]], kind: "cuota", liq: L(LOAN_LIQ.nutc),
       info: "Corte 17 dic: pagaste $7,621.18 el 21 dic. Queda el plan de pagos fijos al 79.9% (~$748)" },
     { key: "banamex", cat: "Tarjeta", name: "Banamex", cuota: BANAMEX_SCHED[0], saldo: BANAMEX_SCHED.reduce((s, x) => s + x, 0),
@@ -689,9 +692,9 @@ function buildDebts(aj) {
       liq: aj.banamexLiquidar ? AGUINALDO : null,
       info: "Estado del 8 dic: pagaste $3,799.20 el 18 dic. Quedan $5,823.07 en 3 diferidos al 15% · termina en ago 2027" },
     { key: "conc1", cat: "Concierto", name: "Junior H", cuota: 76000, saldo: 152000, freq: "Mensual · día 1", n: 3, pre: 1,
-      sched: monthlyDates(2026, 11, 1, 2).map(d => [d, 76000]), kind: "cuota", liq: null, info: "1 de 3 pagado al 7 oct" },
+      sched: [[D(2026, 11, 1), 76000], [D(2026, 11, 27), 76000]], kind: "cuota", liq: null, info: "3 de 3 pagados (el último, 27 nov por Mercado Pago)" },
     { key: "conc2", cat: "Concierto", name: "Pedro Fernández (tu mamá)", cuota: 85000, saldo: 425000, freq: "Mensual · día 1", n: 6, pre: 1,
-      sched: monthlyDates(2026, 11, 1, 5).map(d => [d, 85000]), kind: "cuota", liq: D(2026, 12, 23), closed: D(2026, 12, 23), info: "Ya no debes nada (dato tuyo, 23 dic)" },
+      sched: [[D(2026, 11, 1), 85000], [D(2026, 11, 27), 85000], ...monthlyDates(2027, 1, 1, 3).map(d => [d, 85000])], kind: "cuota", liq: D(2026, 12, 23), closed: D(2026, 12, 23), info: "Ya no debes nada (dato tuyo, 23 dic)" },
     { key: "conc3", cat: "Concierto", name: "Nsqk", cuota: 60350, saldo: 181050, freq: "Mensual · día 1", n: 3, pre: 0,
       sched: monthlyDates(2026, 11, 1, 3).map(d => [d, 60350]), kind: "cuota", liq: D(2026, 12, 23), closed: D(2026, 12, 23), info: "Ya no debes nada (dato tuyo, 23 dic)" },
     { key: "conc4", cat: "Concierto", name: "Evento GTA VI", cuota: 74800, saldo: 74800, freq: "Pago único · débito", n: 1, pre: 0,
@@ -798,17 +801,19 @@ const DEFAULT_AJ = { banamexLiquidar: false, otros: 0, subs: 752, debito: 689 };
 const OLD_SUBS = [1313.49, 961], OLD_DEB = [480];   // valores por defecto anteriores: si quedaron guardados, se cambian por el nuevo
 /* Pagos que cambiaron de fecha: la marca guardada con el id viejo pasa al nuevo */
 const ID_ALIAS = { "p2-creditea-20261028": "p2-creditea-20261030", "p2-creditea-20261114": "p2-creditea-20261115",
-  "p3-creditea-20261128": "p3-creditea-20261130", "p2-nutc-20261031": "p2-nutc-20261028",
+  "p3-creditea-20261128": "p3-creditea-20261127", "p3-creditea-20261130": "p3-creditea-20261127", "p3-creditea-20261215": "p3-creditea-20261211", "p2-nutc-20261031": "p2-nutc-20261028",
   "p2-storipres-20261030": "p2-storipres-20261102", "p2-storipres-20261115": "p2-storipres-20261117",
   "p3-digitt-20261203": "p3-digitt-20261128", "p4-nutc-20261228": "p3-nutc-20261221", "p4-banamex-20261228": "p3-banamex-20261218",
-  "p3-storitc-20261128": "p3-storitc-20261204", "p3-plata-20261128": "p3-plata-20261220", "p3-bradescard-20261128": "p3-bradescard-20261220" };
+  "p3-storitc-20261128": "p3-storitc-20261201", "p3-storitc-20261204": "p3-storitc-20261201", "p2-storitc-20261104": "p2-storitc-20261103",
+  "p2-digitt-20261103": "p2-digitt-20261029", "p2-klar-20261115": "p2-klar-20261117", "p3-nutc-20261128": "p3-nutc-20261127",
+  "p3-storipres-20261130": "p3-storipres-20261128", "p3-storipres-20261215": "p3-storipres-20261212", "p3-conc1-20261201": "p3-conc1-20261127", "p3-conc2-20261201": "p3-conc2-20261127", "p3-plata-20261128": "p3-plata-20261220", "p3-bradescard-20261128": "p3-bradescard-20261220" };
 function migrateIds(m) { const moved = []; for (const [o, n] of Object.entries(ID_ALIAS)) if (m[o]) { if (!m[n]) m[n] = m[o]; delete m[o]; moved.push([o, n]); } return moved; }
 const KIND = { minimo: "Mínimo", cuota: "Cuota", liquidar: "Liquidar", ultimo: "Último pago", sinint: "Sin intereses", debito: "Débito" };
 const PNOTE = {
   1: "<strong>Modo contención.</strong> Solo mínimos y cuotas obligatorias para seguir al corriente en Buró. Nada de salidas pagadas ni compras con tarjeta hasta el 28.",
   2: "<strong>Noviembre viene cargado.</strong> 3 nov: paga Digitt a mano desde tu débito Banamex ($1,689.15). 4 nov: pásale $972.50 a tu cuenta Nu para el préstamo, y paga Stori TC sin intereses. 13 nov: Bradescard solo el mínimo ($1,535). GTA VI: preventa con Banamex entre el 9 y el 18 nov, nunca con otra tarjeta. Anota lo que gastas.",
   3: "<strong>En diciembre te pagaron el mes y el aguinaldo juntos, y la siguiente nómina es hasta el 28 ene.</strong> Lo que te sobre de aquí tiene que durarte todo enero. Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). El 24 dic liquida Klar: cobra 74.4% y en su app pide el monto exacto (unos $2,926). Guárdalo: es tu colchón hasta el 28 ene.",
-  4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae tu compra de Sam's ($3,336): págalo completo. La parte que te dé tu familia es extra para tu colchón.",
+  4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae Sam's ($3,336) y Boletomóvil ($978, del 8 dic, después del corte): págalo completo. La parte que te dé tu familia es extra para tu colchón.",
   5: "<strong>Liquida Creditea (el 23 dic debías $4,884.83), Stori Préstamo y lo que queda de Nu TC.</strong> Pide en cada app el monto exacto para liquidar; suele ser menor que lo que falta en cuotas.",
   6: "<strong>Liquida Nu Préstamo.</strong> Con esto ya no debes nada caro: solo quedan Banamex al 15% y los meses sin intereses de Stori.",
 };
