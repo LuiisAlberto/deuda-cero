@@ -545,6 +545,8 @@ const toInt = dt => D(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
 const daysBetween = (a, b) => Math.round((new Date(dY(b), dM(b) - 1, dD(b)) - new Date(dY(a), dM(a) - 1, dD(a))) / 864e5);
 
 const AGUINALDO = D(2026, 12, 20);   // el aguinaldo llega el 20 dic (fecha límite de ley); la nómina sigue el 28 nov
+/* La nómina de diciembre llegó junto con el aguinaldo; la siguiente es a finales de enero (dato tuyo, 23 dic). */
+const SIN_NOMINA = D(2026, 12, 28);
 const AGUINALDO_AMT = 2277100;       // nómina + aguinaldo ≈ $47,548 (dato tuyo: no tienes el año completo)
 /* Préstamos: fecha en que se liquida cada uno (los que no caben con el aguinaldo siguen con sus cuotas y se liquidan después) */
 const LOAN_LIQ = { nutc: D(2027, 1, 28), klar: D(2026, 12, 24), digitt: D(2027, 1, 4), creditea: D(2027, 1, 28), storipres: D(2027, 1, 28), nupres: D(2027, 2, 28) };   // te deja ≥ $5,000 libres cada mes
@@ -764,7 +766,7 @@ function buildPlan(aj) {
   let paidCum = 0;
   for (const p of periods) {
     p.events.sort((a, b) => a.date - b.date || a.key.localeCompare(b.key));
-    p.income = (p.n === 1 ? 654621 : 2477700) + (p.start <= AGUINALDO && AGUINALDO <= p.end ? AGUINALDO_AMT : 0);
+    p.income = (p.n === 1 ? 654621 : p.start === SIN_NOMINA ? 0 : 2477700) + (p.start <= AGUINALDO && AGUINALDO <= p.end ? AGUINALDO_AMT + 2477700 : 0);
     p.aguinaldo = p.start <= AGUINALDO && AGUINALDO <= p.end;
     p.transporte = (p.n === 1 ? 16 : 22) * 15200;   // combi $12 + camión $45 + metro $5, regreso metro $5 + camión $45 + taxi $40
     p.otros = Math.round(aj.otros * 100 * (p.n === 1 ? 16 / 22 : 1));
@@ -805,8 +807,8 @@ const KIND = { minimo: "Mínimo", cuota: "Cuota", liquidar: "Liquidar", ultimo: 
 const PNOTE = {
   1: "<strong>Modo contención.</strong> Solo mínimos y cuotas obligatorias para seguir al corriente en Buró. Nada de salidas pagadas ni compras con tarjeta hasta el 28.",
   2: "<strong>Noviembre viene cargado.</strong> 3 nov: paga Digitt a mano desde tu débito Banamex ($1,689.15). 4 nov: pásale $972.50 a tu cuenta Nu para el préstamo, y paga Stori TC sin intereses. 13 nov: Bradescard solo el mínimo ($1,535). GTA VI: preventa con Banamex entre el 9 y el 18 nov, nunca con otra tarjeta. Anota lo que gastas.",
-  3: "<strong>El aguinaldo llega el 20 dic.</strong> Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). El 24 dic liquida Klar: cobra 74.4% y en su app pide el monto exacto (unos $2,926). Lo que te sobre es tu colchón: tu nómina de diciembre podría llegar hasta principios de enero.",
-  4: "<strong>Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae tu compra de Sam's ($3,336): págalo completo.",
+  3: "<strong>En diciembre te pagaron el mes y el aguinaldo juntos, y la siguiente nómina es hasta el 28 ene.</strong> Lo que te sobre de aquí tiene que durarte todo enero. Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). El 24 dic liquida Klar: cobra 74.4% y en su app pide el monto exacto (unos $2,926). Guárdalo: es tu colchón hasta el 28 ene.",
+  4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae tu compra de Sam's ($3,336): págalo completo.",
   5: "<strong>Liquida Creditea (el 23 dic debías $4,884.83), Stori Préstamo y lo que queda de Nu TC.</strong> Pide en cada app el monto exacto para liquidar; suele ser menor que lo que falta en cuotas.",
   6: "<strong>Liquida Nu Préstamo.</strong> Con esto ya no debes nada caro: solo quedan Banamex al 15% y los meses sin intereses de Stori.",
 };
@@ -1038,8 +1040,11 @@ function renderSpend() {
     .sort((a, b) => b.fecha - a.fecha || (b.t || 0) - (a.t || 0));
   const pers = gs.reduce((s, g) => s + g.monto, 0);
   const hoyG = gs.filter(g => g.fecha === TODAY).reduce((s, g) => s + g.monto, 0);
-  const disp = p.free - pers;                         // libre que te queda este periodo
-  const dias = daysBetween(TODAY, p.end) + 1;
+  /* Diciembre y enero van juntos: lo que sobra en diciembre tiene que durar hasta la nómina del 28 ene. */
+  const nx = S.plan.periods[CUR], join = nx && nx.start === SIN_NOMINA;
+  const gsN = join ? Object.values(S.gastos).filter(g => g.fecha >= nx.start && g.fecha <= nx.end).reduce((s, g) => s + g.monto, 0) : 0;
+  const disp = p.free + (join ? nx.free - gsN : 0) - pers;   // libre que te queda hasta la próxima nómina
+  const dias = daysBetween(TODAY, join ? nx.end : p.end) + 1;
   const porDia = Math.max(0, Math.floor((disp + hoyG) / dias / 100) * 100);
   const hoy = porDia - hoyG;
   const rows = gs.slice(0, 6).map(g => `<div class="gi"><span class="mono muted" style="font-size:.8rem">${fmtD(g.fecha)}</span>
@@ -1050,7 +1055,7 @@ function renderSpend() {
     <div class="card-h"><div><span class="eyebrow" style="color:var(--accent-text)">Para gastar hoy</span>
       <div class="big2 ${hoy < 0 ? "c-bad" : ""}">${hoy < 0 ? "−" + money0(-hoy) : money0(hoy)}</div></div>
       ${miniRing(porDia ? hoyG / porDia : (hoyG ? 1 : 0), hoyG > porDia ? "var(--bad)" : "var(--bar)", 62, 7, `<small>al día</small><b>${money0(porDia)}</b>`)}</div>
-    <span class="s">${disp >= 0 ? `Te quedan ${money0(disp)} libres hasta el ${fmtD(p.end)} (${nd(dias)}). Lo que no gastes se suma a tu ahorro.` : `Te pasaste ${money0(-disp)} de lo libre del periodo: recorta lo que sigue.`}</span>
+    <span class="s">${disp >= 0 ? `Te quedan ${money0(disp)} libres hasta el ${fmtD(join ? nx.end : p.end)} (${nd(dias)}). Lo que no gastes se suma a tu ahorro.` : `Te pasaste ${money0(-disp)} de lo libre del periodo: recorta lo que sigue.`}</span>
     <form id="spendForm" autocomplete="off">
       <input class="mono" type="number" id="gMonto" min="0" step="0.01" inputmode="decimal" placeholder="$ monto" aria-label="Monto del gasto" ${S.canWrite ? "" : "disabled"}>
       <input type="text" id="gNota" maxlength="60" placeholder="¿En qué? (opcional)" aria-label="En qué gastaste" ${S.canWrite ? "" : "disabled"}>
@@ -1083,7 +1088,7 @@ function renderHoy(R) {
         <div class="muted" style="font-size:.82rem">${fmtD(nx.date)} · ${days(nx.date)}</div></div>
       <button type="button" class="btn" data-pay="${nx.id}" ${S.canWrite ? "" : "disabled"}>Ya lo pagué</button>`;
   } else { nc.className = "card next"; nc.innerHTML = `<div><span class="eyebrow">Próximo pago</span><div class="amt">Nada pendiente</div></div>`; }
-  const p = P.periods[CUR - 1], nxtPay = PERIODS.find(q => q.n > 1 && q.start > TODAY);
+  const p = P.periods[CUR - 1], nxtPay = PERIODS.find(q => q.n > 1 && q.start > TODAY && q.start !== SIN_NOMINA);
   const zc = P.zCore === Infinity ? "Fuera del plan" : fullDate(P.zCore);
   const ps = pasajes(p), ch = cuentaHoy(p);
   const perLen = daysBetween(p.start, p.end) + 1, perGone = clamp01((daysBetween(p.start, TODAY)) / perLen);
@@ -1132,7 +1137,7 @@ function renderPagos() {
   const paidSum = paidIn(p), pending = pendIn(p), ps = pasajes(p), ch = now ? cuentaHoy(p) : null;
   const sumOf = l => l.reduce((s, e) => s + e.amount + (e.subsIn || 0), 0);
   const fo = k => S.fold[k + p.n] ? "open" : "";
-  const incomeLbl = p.n === 1 ? "Efectivo al 7 oct" : p.aguinaldo ? "Nómina + aguinaldo" : "Nómina";
+  const incomeLbl = p.n === 1 ? "Efectivo al 7 oct" : p.aguinaldo ? "2 nóminas + aguinaldo" : p.start === SIN_NOMINA ? "Sin nómina (llegó el 20 dic)" : "Nómina";
   const L = (cls, a, b) => `<div class="line ${cls}"><span>${a}</span><span class="mono">${b}</span></div>`;
   // Lista de lo que falta: en el periodo actual, primero los próximos 7 días
   let porPagar;
