@@ -599,7 +599,10 @@ const SUBS_TOTAL = SUBS_TC + SUBS_DEB;
 const CRUNCHY = 28475, CRUNCHY_P = [7, 8, 9, 10];   // anualidad Crunchyroll en 4 pagos, abr–jul 2027
 /* A débito: Spotify (día 5; el de octubre ya se cobró) y Claude Pro (día 29): un cargo de cada uno por periodo desde el 28 oct. */
 const NP = 16;
-const CEL_OCT = 36900;   // celular Movistar del 8 oct (débito, precio anterior): salió del efectivo del arranque
+const CEL_OCT = 36900;
+/* Dinero que apartaste (dato tuyo, 23 dic): $4,000 para el concierto de Nsqk y $4,000 para tu transporte de enero.
+   El transporte de enero ya estaba en el plan ($3,344), así que solo se suman los $656 de diferencia. */
+const APARTADOS = { 3: 400000 + 65600 };   // celular Movistar del 8 oct (débito, precio anterior): salió del efectivo del arranque
 
 /* Día real en que llegó la nómina, cuando no fue el 28 (estado de cuenta Banamex débito: 26 nov). */
 const NOMINA_DIA = { 202611: 26 };
@@ -649,8 +652,8 @@ function buildDebts(aj) {
     /* Digitt (app, 23 dic): pagos 8 (29 oct) y 9 (28 nov) hechos. Faltan 4 ene, 2 feb y 1 mar ($1,611.11). */
     { key: "digitt", cat: "Préstamo", name: "Digitt", cuota: 168915, saldo: 836771, freq: "Mensual · a mano con débito Banamex",
       sched: [[D(2026, 10, 29), 168915], [D(2026, 11, 28), 168915], [D(2027, 1, 4), 168915], [D(2027, 2, 2), 168915], [D(2027, 3, 1), 161111]],
-      kind: "cuota", liq: L(LOAN_LIQ.digitt),
-      info: "9 de 12 pagados · faltan 3: 4 ene, 2 feb y 1 mar" },
+      kind: "cuota", liq: L(LOAN_LIQ.digitt), liqExtra: -21196,
+      info: "9 de 12 pagados · faltan 3 ($4,989.41) · liquidarlo el 23 dic: $4,777.45 (app)" },
     { key: "nupres", cat: "Préstamo", name: "Nu Préstamo", cuota: 97250, saldo: 1361500, freq: "Mensual · día 4 · transfieres a tu cuenta Nu",
       sched: monthlyDates(2026, 11, 4, 14).map(d => [d, 97250]), kind: "cuota", liq: L(LOAN_LIQ.nupres),
       info: "2 de 16 pagados · el 3 vence el 4 nov" },
@@ -772,7 +775,7 @@ function buildPlan(aj) {
     p.income = (p.n === 1 ? 654621 : p.start === SIN_NOMINA ? 0 : 2477700) + (p.start <= AGUINALDO && AGUINALDO <= p.end ? AGUINALDO_AMT + 2477700 : 0);
     p.aguinaldo = p.start <= AGUINALDO && AGUINALDO <= p.end;
     p.transporte = (p.n === 1 ? 16 : 22) * 15200;   // combi $12 + camión $45 + metro $5, regreso metro $5 + camión $45 + taxi $40
-    p.otros = Math.round(aj.otros * 100 * (p.n === 1 ? 16 / 22 : 1));
+    p.otros = Math.round(aj.otros * 100 * (p.n === 1 ? 16 / 22 : 1)) + (APARTADOS[p.n] || 0);
     p.tcSubs = tcEv.filter(s => s.period === p.n);
     p.subs = p.tcSubs.reduce((s, x) => s + x.amount, 0);
     p.subEv.sort((a, b) => a.date - b.date);
@@ -812,8 +815,8 @@ const KIND = { minimo: "Mínimo", cuota: "Cuota", liquidar: "Liquidar", ultimo: 
 const PNOTE = {
   1: "<strong>Modo contención.</strong> Solo mínimos y cuotas obligatorias para seguir al corriente en Buró. Nada de salidas pagadas ni compras con tarjeta hasta el 28.",
   2: "<strong>Noviembre viene cargado.</strong> 3 nov: paga Digitt a mano desde tu débito Banamex ($1,689.15). 4 nov: pásale $972.50 a tu cuenta Nu para el préstamo, y paga Stori TC sin intereses. 13 nov: Bradescard solo el mínimo ($1,535). GTA VI: preventa con Banamex entre el 9 y el 18 nov, nunca con otra tarjeta. Anota lo que gastas.",
-  3: "<strong>Te pagaron el mes el 18 dic y el aguinaldo el 22 dic; la siguiente nómina es hasta finales de enero.</strong> Lo que te sobre de aquí tiene que durarte todo enero. Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). El 24 dic liquida Klar: cobra 74.4% y en su app pide el monto exacto (unos $2,926). Guárdalo: es tu colchón hasta el 28 ene.",
-  4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); pide en su app el monto para liquidar, suele salir menos. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae Sam's ($3,336) y Boletomóvil ($978, del 8 dic, después del corte): págalo completo. La parte que te dé tu familia es extra para tu colchón.",
+  3: "<strong>Te pagaron el mes el 18 dic y el aguinaldo el 22 dic; la siguiente nómina es hasta finales de enero.</strong> Lo que te sobre de aquí tiene que durarte todo enero. Plata y Bradescard ya están pagadas y canceladas, y Nu TC quedó al corriente ($7,621.18 el 21 dic). El 24 dic liquida Klar: cobra 74.4% y en su app pide el monto exacto (unos $2,926). Ya apartaste $4,000 para el concierto de Nsqk y $4,000 para tu transporte de enero. Lo demás es tu colchón hasta el 28 ene.",
+  4: "<strong>Este mes no hay nómina: vives de lo que guardaste en diciembre. Liquida Digitt el 4 ene.</strong> Le quedan 3 pagos ($4,989.41); el 23 dic su app daba $4,777.45 para liquidar. Si no te alcanza ese día, paga solo la cuota de $1,689.15. El 5 ene paga Stori TC sin intereses ($1,025.13). Ya no debes conciertos. El pago de Banamex del 28 ene trae Sam's ($3,336) y Boletomóvil ($978, del 8 dic, después del corte): págalo completo. La parte que te dé tu familia es extra para tu colchón.",
   5: "<strong>Liquida Creditea (el 23 dic debías $4,884.83), Stori Préstamo y lo que queda de Nu TC.</strong> Pide en cada app el monto exacto para liquidar; suele ser menor que lo que falta en cuotas.",
   6: "<strong>Liquida Nu Préstamo.</strong> Con esto ya no debes nada caro: solo quedan Banamex al 15% y los meses sin intereses de Stori.",
 };
